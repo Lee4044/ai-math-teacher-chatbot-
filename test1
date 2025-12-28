@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML talking to Server</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; }
+        button { padding: 10px 20px; font-size: 16px; cursor: pointer; }
+        #response { margin-top: 20px; font-weight: bold; color: blue; }
+    </style>
+</head>
+<body>
+    <h1>Client-Server Example</h1>
+    <p>Click the button to fetch a message from the server.</p>
+    <button id="fetchBtn">Talk to Server</button>
+    <div id="response"></div>
+
+    <script>
+        const button = document.getElementById('fetchBtn');
+        const responseDiv = document.getElementById('response');
+
+        button.addEventListener('click', async () => {
+            try {
+                responseDiv.innerText = 'Loading...';
+                const res = await fetch('http://localhost:3001/api/message');
+                const data = await res.json();
+                responseDiv.innerText = 'Server says: ' + data.message;
+            } catch (error) {
+                console.error('Error:', error);
+                responseDiv.innerText = 'Error connecting to a server Is it running?';
+                responseDiv.style.color = 'red';
+            }
+        });
+    </script>
+</body>
+</html>
