@@ -1,91 +1,109 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Learning Goals</title>
-    <style>
-        body { font-family: sans-serif; padding: 20px; max-width: 600px; margin: 0 auto; }
-        h1 { color: #333; }
-        .goal-list { list-style: none; padding: 0; }
-        .goal-item { 
-            background: #f9f9f9; 
-            margin-bottom: 10px; 
-            padding: 15px; 
-            border-radius: 8px; 
-            border-left: 5px solid #007bff;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .category {
-            font-size: 0.85em;
-            background: #e0e0e0;
-            padding: 4px 8px;
-            border-radius: 4px;
-            color: #555;
-        }
-        button { padding: 10px 20px; font-size: 16px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 5px;}
-        button:hover { background: #0056b3; }
-        #response { margin-top: 20px; font-weight: bold; color: blue; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Math Teacher Chat</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 20px; }
+    .row { margin-bottom: 12px; }
+    label { display: block; margin-bottom: 4px; }
+    input, textarea, button { width: 100%; padding: 8px; }
+    #chat { border: 1px solid #ddd; padding: 12px; min-height: 120px; }
+    .msg-user { color: #0b5; }
+    .msg-bot { color: #06c; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  </style>
 </head>
 <body>
-    <h1>My Learning Goals</h1>
-    <p>Fetching data from our Node.js server...</p>
-    
-    <ul id="goalsList" class="goal-list">
-        <!-- Goals will appear here -->
-    </ul>
+  <h1>Math Teacher Chat (Free/OpenAI)</h1>
 
-    <hr>
-    <h3>Server Message:</h3>
-    <button id="fetchBtn">Get Hello Message</button>
-    <div id="response"></div>
+  <section class="row">
+    <button id="loadGoals">Load Goals</button>
+    <ul id="goals"></ul>
+  </section>
 
-    <script>
-        const goalsList = document.getElementById('goalsList');
-        const button = document.getElementById('fetchBtn');
-        const responseDiv = document.getElementById('response');
+  <section class="row">
+    <label for="sessionId">Session ID</label>
+    <input id="sessionId" value="demo" />
+  </section>
 
-        // 1. Fetch Goals on Page Load
-        async function fetchGoals() {
-            try {
-                const res = await fetch('http://localhost:3001/api/goals');
-                const goals = await res.json();
-                
-                goalsList.innerHTML = ''; // Clear list
-                goals.forEach(goal => {
-                    const li = document.createElement('li');
-                    li.className = 'goal-item';
-                    li.innerHTML = `
-                        <span>${goal.text}</span>
-                        <span class="category">${goal.category}</span>
-                    `;
-                    goalsList.appendChild(li);
-                });
-            } catch (error) {
-                console.error('Error fetching goals:', error);
-                goalsList.innerHTML = '<li style="color: red">Failed to load goals. Is server running?</li>';
-            }
+  <section class="row">
+    <label for="apiKey">OpenAI API Key (optional)</label>
+    <input id="apiKey" type="password" placeholder="sk-..." />
+  </section>
+
+  <section class="row">
+    <label for="systemInstruction">Persona / System Instruction</label>
+    <textarea id="systemInstruction" rows="4">You are a helpful and patient math teacher. You explain concepts clearly, step-by-step. If the user asks non-math questions, politely steer them back to math.</textarea>
+  </section>
+
+  <section class="row">
+    <label for="message">Your Message</label>
+    <input id="message" placeholder="e.g., 12 * (3 + 4)" />
+  </section>
+
+  <section class="row">
+    <button id="send">Send</button>
+  </section>
+
+  <section class="row">
+    <div id="chat" class="mono"></div>
+  </section>
+
+  <script>
+    const chat = document.getElementById('chat');
+    const goalsList = document.getElementById('goals');
+    const sessionIdEl = document.getElementById('sessionId');
+    const apiKeyEl = document.getElementById('apiKey');
+    const systemInstructionEl = document.getElementById('systemInstruction');
+    const messageEl = document.getElementById('message');
+
+    document.getElementById('loadGoals').onclick = async () => {
+      goalsList.innerHTML = '';
+      try {
+        const res = await fetch('http://localhost:8000/api/goals');
+        const goals = await res.json();
+        for (const g of goals) {
+          const li = document.createElement('li');
+          li.textContent = `${g.text} — ${g.category}`;
+          goalsList.appendChild(li);
         }
-        
-        // Call it immediately
-        fetchGoals();
+      } catch (e) {
+        alert('Failed to load goals: ' + e);
+      }
+    };
 
-        // 2. Button for the hello message (keeping existing functionality)
-        button.addEventListener('click', async () => {
-            try {
-                responseDiv.innerText = 'Loading...';
-                const res = await fetch('http://localhost:3001/api/message');
-                const data = await res.json();
-                responseDiv.innerText = 'Server says: ' + data.message;
-            } catch (error) {
-                console.error('Error:', error);
-                responseDiv.innerText = 'Error connecting to server.';
-                responseDiv.style.color = 'red';
-            }
+    document.getElementById('send').onclick = async () => {
+      const session_id = sessionIdEl.value.trim() || 'default';
+      const api_key = apiKeyEl.value.trim() || null;
+      const system_instruction = systemInstructionEl.value.trim();
+      const message = messageEl.value.trim();
+      if (!message) return;
+
+      append('user', message);
+      messageEl.value = '';
+
+      try {
+        const res = await fetch('http://localhost:8000/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message, session_id, api_key, system_instruction })
         });
-    </script>
+        const data = await res.json();
+        append('bot', data.reply);
+      } catch (e) {
+        append('bot', 'Error: Could not reach the math teacher.');
+      }
+    };
+
+    function append(role, text) {
+      const div = document.createElement('div');
+      div.className = role === 'user' ? 'msg-user' : 'msg-bot';
+      div.textContent = (role === 'user' ? 'You: ' : 'Teacher: ') + text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+  </script>
 </body>
 </html>
